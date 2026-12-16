@@ -1,7 +1,9 @@
+# This module is AI generated.
 """A small sphere-traced picture, in the cpushade statement language.
 
 Varyings, one scalar per lane: uv_x, uv_y in [0, 1]. uv_y is 0 at the bottom.
-Uniform: angle, yaw of the box in radians.
+Uniforms: angle, yaw of the box in radians. aspect is height/width and scales
+the vertical ray so the horizontal field of view stays the same.
 Outputs: out_r, out_g, out_b, out_a, display-referred.
 
 The hit test is the operator "<". It has to yield a per-lane bool mask
@@ -13,14 +15,14 @@ across the warp instead of per lane, so products are written out with "*".
 
 import math
 
-from syntax import Block, Call, Const, Decl, If, Op, Rep, Var
+from cpushade.syntax import Block, Call, Const, Decl, If, Op, Rep, Var
 
 
 MARCH_STEPS = 32
 SHADOW_STEPS = 12
 
 VARYINGS = ("uv_x", "uv_y")
-UNIFORMS = ("angle",)
+UNIFORMS = ("angle", "aspect")
 OUTPUTS = ("out_r", "out_g", "out_b", "out_a")
 
 SKY = (0.14, 0.16, 0.20)
@@ -141,7 +143,7 @@ def _camera(items):
 	items.append(bind("ca", Call("cos", [v("angle")])))
 	items.append(bind("sa", Call("sin", [v("angle")])))
 	rect_x = mul(sub(mul(v("uv_x"), c(2.0)), c(1.0)), c(0.5))
-	rect_y = mul(sub(mul(v("uv_y"), c(2.0)), c(1.0)), c(0.5))
+	rect_y = mul(mul(sub(mul(v("uv_y"), c(2.0)), c(1.0)), c(0.5)), v("aspect"))
 	_store(items, "rd", rect_x, rect_y, c(1.0))
 	_normalize(items, "rd", "dir")
 
@@ -275,17 +277,15 @@ program = build_program()
 def render(width, height, angle=0.5, warp_size=32, parallel=True, workers=None):
 	"""Return an (height, width, 3) display-referred image."""
 	import numpy as np
-	from harness import run
+	from cpushade.harness import frame, run
 
-	yy, xx = np.mgrid[0:height, 0:width]
-	uv_x = (xx.reshape(-1) + 0.5) / width
-	uv_y = 1.0 - (yy.reshape(-1) + 0.5) / height
+	varyings, aspect = frame(width, height)
 	out = run(
 		program,
-		{"uv_x": uv_x, "uv_y": uv_y},
+		varyings,
 		warp_size,
 		OUTPUTS,
-		uniforms={"angle": angle},
+		uniforms={"angle": angle, "aspect": aspect},
 		parallel=parallel,
 		workers=workers,
 	)

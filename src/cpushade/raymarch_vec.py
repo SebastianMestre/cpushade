@@ -1,3 +1,4 @@
+# This module is AI generated.
 """Same picture as raymarcher.py, with vec3 values instead of x/y/z scalars.
 
 Vectors are (warp, 3). A lane mask indexes axis 0, so the warp belongs there,
@@ -16,14 +17,14 @@ does not broadcast on its own.
 
 import math
 
-from syntax import Block, Call, Const, Decl, If, Op, Rep, Var
+from cpushade.syntax import Block, Call, Const, Decl, If, Op, Rep, Var
 
 
 MARCH_STEPS = 32
 SHADOW_STEPS = 12
 
 VARYINGS = ("uv_x", "uv_y")
-UNIFORMS = ("angle",)
+UNIFORMS = ("angle", "aspect")
 OUTPUTS = ("out_r", "out_g", "out_b", "out_a")
 
 SKY = (0.14, 0.16, 0.20)
@@ -167,7 +168,7 @@ def _camera(items):
 	items.append(bind("ca", Call("cos", [v("angle")])))
 	items.append(bind("sa", Call("sin", [v("angle")])))
 	rect_x = mul(sub(mul(v("uv_x"), c(2.0)), c(1.0)), c(0.5))
-	rect_y = mul(sub(mul(v("uv_y"), c(2.0)), c(1.0)), c(0.5))
+	rect_y = mul(mul(sub(mul(v("uv_y"), c(2.0)), c(1.0)), c(0.5)), v("aspect"))
 	items.append(bind("rd", vec(rect_x, rect_y, c(1.0))))
 	_normalize(items, "rd", "dir")
 	items.append(bind("origin", vec(c(0.0), c(0.0), c(-5.0))))
@@ -297,17 +298,15 @@ program = build_program()
 def render(width, height, angle=0.5, warp_size=32, parallel=True, workers=None):
 	"""Return an (height, width, 3) display-referred image."""
 	import numpy as np
-	from harness import run
+	from cpushade.harness import frame, run
 
-	yy, xx = np.mgrid[0:height, 0:width]
-	uv_x = (xx.reshape(-1) + 0.5) / width
-	uv_y = 1.0 - (yy.reshape(-1) + 0.5) / height
+	varyings, aspect = frame(width, height)
 	out = run(
 		program,
-		{"uv_x": uv_x, "uv_y": uv_y},
+		varyings,
 		warp_size,
 		OUTPUTS,
-		uniforms={"angle": angle},
+		uniforms={"angle": angle, "aspect": aspect},
 		parallel=parallel,
 		workers=workers,
 	)

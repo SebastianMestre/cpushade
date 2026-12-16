@@ -5,18 +5,12 @@ from typing import Literal
 # core language
 # its values are scalars
 
-type Expr = Register | Let | Op | Const | Call
+type Expr = Register | Op | Const | Call
 type Stmt = Block | Store | If | Rep
 
 @dataclass
 class Register:
     index: int
-
-@dataclass
-class Let:
-    index: int
-    value: Expr
-    result: Expr
 
 @dataclass
 class Const:

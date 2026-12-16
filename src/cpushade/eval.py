@@ -1,6 +1,6 @@
 import numpy as np
 
-from core import (
+from cpushade.core import (
 	Op,
 	Block,
 	Call,
@@ -40,10 +40,10 @@ class Evaluator:
 		}
 
 
-	def expr(self, e: Expr):
+	def expr(self, e: Expr) -> np.ndarray:
 		match e:
-			case Var(name):
-				return self.locals[name]
+			case Register(index):
+				return self.registers[index]
 			case Op(op, l, r):
 				vl = self.expr(l)
 				vr = self.expr(r)
@@ -68,12 +68,13 @@ class Evaluator:
 				elif all_false(vc):
 					self.stmt(f)
 				else:
-					l_ = dict(self.locals)
+					before = self.registers[:]
 					self.stmt(t)
-					l_, self.locals = self.locals, l_
+					after_true = self.registers
+					self.registers = before[:]
 					self.stmt(f)
-					for name in self.locals:
-						self.locals[name][vc] = l_[name][vc]
+					for index in range(len(self.registers)):
+						self.registers[index][vc] = after_true[index][vc]
 			case Rep(n, s_):
 				for _ in range(n):
 					self.stmt(s_)

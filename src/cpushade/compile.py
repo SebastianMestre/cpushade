@@ -18,7 +18,7 @@ type CheapExpr = core.Register | core.Const
 class Compiler:
 
     def __init__(self):
-        self.symbols: dict[str, tuple[CheapExpr, ...]] = {}
+        self.symbols: dict[str, tuple[int, ...]] = {}
 
         self.block = core.Block([])
 
@@ -27,7 +27,7 @@ class Compiler:
     def expr(self, e: Expr) -> tuple[core.Expr, ...]:
         match e:
             case Var(name):
-                return self.symbols[name]
+                return tuple(map(core.Register, self.symbols[name]))
             case Call(func, args):
                 if func == "vec3":
                     assert len(args) == 3
@@ -169,7 +169,12 @@ class Compiler:
                 exprs = self.expr(value)
                 if name in self.symbols:
                     assert len(exprs) == len(self.symbols[name])
-                self.symbols[name] = tuple(self.share(e) for e in exprs)
+                else:                    
+                    self.symbols[name] = tuple(self.fresh_index() for _ in exprs)
+
+                regs = self.symbols[name]
+                for i, e in zip(regs, exprs):
+                    self.block.items.append(core.Store(i, e))
 
             case If(c, t, f):
                 cc = self.expr(c)
@@ -179,7 +184,7 @@ class Compiler:
 
                 bt = core.Block([])
                 bf = core.Block([])
-                sc = core.If(cc, bt, bf)
+                sc = core.If(cc[0], bt, bf)
                 parent.items.append(sc)
 
                 self.block = bt
