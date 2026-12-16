@@ -53,4 +53,4 @@ uv run python src/cpushade/raymarch_vec.py raymarch-vec.png
 
 ## AI
 
-An AI assistant wrote `raymarcher.py`, `raymarch_vec.py`, `harness.py`, `pretty.py`, and this README. Each of those modules starts with a comment that says so. Sebastian Mestre wrote the surface language, the core language, the compiler, and the evaluator.
+An AI assistant wrote `raymarcher.py`, `raymarch_vec.py`, `harness.py`, `pretty.py`, and this README. The raymarchers are based on [viewer/main.js](https://github.com/SebastianMestre/school/blob/259285a9186a482de7c9ebd7b8bc016e589b660a/university/sdf-dsl/viewer/main.js#L145) in the sdf-dsl project from Sebastian Mestre's school repo. Each AI-written module starts with a comment that says so. Sebastian Mestre wrote the surface language, the core language, the compiler, and the evaluator.
