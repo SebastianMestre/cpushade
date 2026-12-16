@@ -1,8 +1,11 @@
+from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
-from __future__ import annotations
 
-type Expr = Var | Bin | Call | Const
+# surface language
+# its values are vectors and scalars
+
+type Expr = Var | Op | Call | Const
 type Stmt = Block | Decl | If | Rep
 
 @dataclass
@@ -15,13 +18,13 @@ class Var:
 
 @dataclass
 class Op:
-	op: Literal["+", "-", "*", "-"]
+	op: Literal["+", "-", "*", "-", "<", ">"]
 	lhs: Op
 	rhs: Op
 
 @dataclass
 class Call:
-	func: Literal["sqrt", "dot", "cross", "cos", "sin", "min", "max"]
+	func: Literal["sqrt", "abs", "dot", "cross", "cos", "sin", "min", "max", "hmax", "hmin", "vec3", "scale", "x", "y", "z"]
 	args: list[Expr]
 
 @dataclass
